@@ -1,0 +1,38 @@
+name: Build ForexBotSim APK
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract zip
+        run: unzip -o ForexBotSim.zip
+
+      - name: Find Flutter project
+        run: |
+          MAIN=$(find . -maxdepth 5 -path '*/lib/main.dart' | head -n 1)
+          PROJ=$(dirname "$(dirname "$MAIN")")
+          echo "Project dir: $PROJ"
+          echo "PROJ=$PROJ" >> $GITHUB_ENV
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Build APK
+        run: |
+          cd "$PROJ"
+          flutter pub get
+          flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ForexBotSim-apk
+          path: ${{ env.PROJ }}/build/app/outputs/flutter-apk/app-release.apk
